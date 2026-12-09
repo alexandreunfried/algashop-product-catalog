@@ -21,39 +21,48 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-	private final MessageSource messageSource;
+    private final MessageSource messageSource;
 
-	@Override
-	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-																  HttpHeaders headers,
-																  HttpStatusCode status,
-																  WebRequest request) {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+                                                                  HttpHeaders headers,
+                                                                  HttpStatusCode status,
+                                                                  WebRequest request) {
 
-		ProblemDetail problemDetail = ProblemDetail.forStatus(status);
-		problemDetail.setTitle("Invalid fields");
-		problemDetail.setDetail("One or more fields are invalid");
-		problemDetail.setType(URI.create("/errors/invalid-fields"));
+        ProblemDetail problemDetail = ProblemDetail.forStatus(status);
+        problemDetail.setTitle("Invalid fields");
+        problemDetail.setDetail("One or more fields are invalid");
+        problemDetail.setType(URI.create("/errors/invalid-fields"));
 
-		Map<String, String> fieldErrors = ex.getBindingResult().getAllErrors().stream().collect(
-				Collectors.toMap(
-						objectError -> ((FieldError) objectError).getField(),
-						objectError -> messageSource.getMessage(objectError, LocaleContextHolder.getLocale())
-				)
-		);
+        Map<String, String> fieldErrors = ex.getBindingResult().getAllErrors().stream().collect(
+                Collectors.toMap(
+                        objectError -> ((FieldError) objectError).getField(),
+                        objectError -> messageSource.getMessage(objectError, LocaleContextHolder.getLocale())
+                )
+        );
 
-		problemDetail.setProperty("fields", fieldErrors);
+        problemDetail.setProperty("fields", fieldErrors);
 
-		return super.handleExceptionInternal(ex, problemDetail, headers, status, request);
-	}
+        return super.handleExceptionInternal(ex, problemDetail, headers, status, request);
+    }
 
-	@ExceptionHandler(Exception.class)
-	public ProblemDetail handleException(Exception e) {
-		log.error(e.getMessage(), e);
-		ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-		problemDetail.setTitle("Internal Server Error");
-		problemDetail.setDetail("An unexpected internal error occurred.");
-		problemDetail.setType(URI.create("/errors/internal"));
-		return problemDetail;
-	}
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleException(Exception e) {
+        log.error(e.getMessage(), e);
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        problemDetail.setTitle("Internal Server Error");
+        problemDetail.setDetail("An unexpected internal error occurred.");
+        problemDetail.setType(URI.create("/errors/internal"));
+        return problemDetail;
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ProblemDetail handleResourceNotFoundException(ResourceNotFoundException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problemDetail.setTitle("Not found");
+        problemDetail.setDetail(ex.getMessage());
+        problemDetail.setType(URI.create("/errors/not-found"));
+        return problemDetail;
+    }
 
 }

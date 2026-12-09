@@ -7,6 +7,7 @@ import com.algaworks.algashop.product.catalog.application.product.query.ProductD
 import com.algaworks.algashop.product.catalog.application.product.query.ProductDetailOutputTestDataBuilder;
 import com.algaworks.algashop.product.catalog.application.product.query.ProductQueryService;
 import com.algaworks.algashop.product.catalog.presentation.ProductController;
+import com.algaworks.algashop.product.catalog.presentation.ResourceNotFoundException;
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mockito;
@@ -33,7 +34,8 @@ public class ProductBase {
     private ProductManagementApplicationService productManagementApplicationService;
 
     public static final UUID VALID_PRODUCT_ID = UUID.fromString("fffe6ec2-7103-48b3-8e4f-3b58e43fb75a");
-    public static final UUID CREATED_PRODUCT_ID = UUID.fromString("21651a12-b126-4213-ac21-19f66ff4642e");
+    public static final UUID INVALID_PRODUCT_ID = UUID.fromString("21651a12-b126-4213-ac21-19f66ff4642e");
+    public static final UUID CREATED_PRODUCT_ID = UUID.fromString("f7c6843f-465c-476d-9a9b-4783bde4dc5e");
 
     @BeforeEach
     public void setUp() {
@@ -43,9 +45,10 @@ public class ProductBase {
 
         RestAssuredMockMvc.enableLoggingOfRequestAndResponseIfValidationFails();
 
-        mockValidOrderFindById();
+        mockValidProductFindById();
         mockFilterProducts();
         mockCreateProduct();
+        mockInvalidProductFindById();
     }
 
     private void mockCreateProduct() {
@@ -77,12 +80,17 @@ public class ProductBase {
         });
     }
 
-    private void mockValidOrderFindById() {
+    private void mockValidProductFindById() {
         Mockito.when(productQueryService.findById(VALID_PRODUCT_ID))
                 .thenReturn(ProductDetailOutputTestDataBuilder
                         .aProduct()
                         .id(VALID_PRODUCT_ID)
                         .build());
+    }
+
+    private void mockInvalidProductFindById() {
+        Mockito.when(productQueryService.findById(INVALID_PRODUCT_ID))
+                .thenThrow(new ResourceNotFoundException());
     }
 
 }
